@@ -89,6 +89,6 @@ def test_cli_verify_fails_without_weights(tmp_path):
     assert cli.main(["models", "verify", "--model-dir", str(tmp_path)]) == cli.EXIT_FAIL
 
 
-@pytest.mark.parametrize("cmd", ["score", "all"])
-def test_cli_not_yet_commands(cmd):
-    assert cli.main([cmd, "x"]) == cli.EXIT_FAIL
+def test_cli_score_and_all_reject_missing_inputs(tmp_path):
+    assert cli.main(["score", str(tmp_path / "missing")]) == cli.EXIT_BAD_INPUT
+    assert cli.main(["all", str(tmp_path / "missing.wav"), "--out", str(tmp_path / "o")]) == cli.EXIT_BAD_INPUT

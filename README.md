@@ -7,7 +7,7 @@ Web サイト（郷土芸能のデジタルアーカイブなど）へ組み込�
 - 太鼓の楽譜は、打楽器用の五線譜に**第3間＝右の面、第2間＝左の面**で書きます（縁打ちは書きません）。
 - 設計と計画: [docs/design.md](docs/design.md)
 
-> **状態: M2（太鼓の解析）まで。** 楽譜化・参照楽譜との比較は M3・M4 で実装します（[docs/design.md §9](docs/design.md)）。
+> **状態: M3（楽譜化）まで。** 参照楽譜との比較は M4 で実装します（[docs/design.md §9](docs/design.md)）。
 
 ## 準備
 
@@ -75,10 +75,22 @@ uv run folkmusicsplit taiko DIR --video INPUT.mp4 --face 1334,640,290 --visible-
 
 萩荘鶏舞（6分、動画あり、21秒）: 右の面 579・左の面 187・縁打ち 284・補正 40。参照楽譜と比べて、位置も左右も楽譜どおりの音 91.1%、左右の一致 96.5%（比べ方は M4 で入れる）。
 
+### 楽譜化・一括実行（M3）
+
+```bash
+uv run folkmusicsplit score DIR [--title 題名]
+uv run folkmusicsplit all INPUT --out DIR [--video INPUT.mp4 --face x,y,r --visible-face right --stick-side left]
+```
+
+- `score` は `DIR/events.json` を読み込み、`DIR/score/taiko.mid`・`taiko.musicxml`・`taiko.pdf`（A4、打楽器用五線譜、右＝第3間・左＝第2間・符尾上向き・縁打ち省略・補正打点は括弧付き、段頭に時刻）を出力する。
+- `all` は `separate` → `taiko` → `score` を続けて実行する（`--face` を指定し `--video` を省略したときは `INPUT` を動画として使う）。
+
+萩荘鶏舞（6分、1.2秒）: 154小節・A4 4ページ。MIDI の打点数は `events.json` と完全一致（右 579・左 187・縁打ち 284・補正 40）。
+
 ### 予定
 
 ```bash
-folkmusicsplit score DIR [--reference ref.musicxml]   # M3・M4
+folkmusicsplit score DIR --reference ref.musicxml   # M4（参照楽譜との比較）
 ```
 
 終了コード: 0 成功 / 1 失敗 / 2 入力不正 / 3 GPU メモリ不足。

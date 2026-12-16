@@ -11,3 +11,4 @@
 | `MODELS.md` の DrumSep の行 | stem-splitter の `models/MODELS.md` | sha256 と配布元の記録 |
 
 | `src/folkmusicsplit/taiko/` | 萩荘鶏舞の採譜実験のスクリプト（2026-12-15〜16、作者本人の手元の資料。非公開） | 打点の検出・共鳴の測り方・拍とグリッド・映像の接触の指標・取りこぼしの補正・面ごとの音の切り分けの方法とパラメータ。録画の条件に依存する部分は一般化して書き直した（docs/design.md §5.7） |
+| `src/folkmusicsplit/notation/` | 萩荘鶏舞の採譜実験のスクリプト（非公開の手元資料）から方法を写した | 拍ごとの16分グリッド→音符・休符・連桁の組み立て、MusicXML 生成、verovio＋cairosvg＋pymupdf による PDF 化、2トラック MIDI 書き出しの方法 |
