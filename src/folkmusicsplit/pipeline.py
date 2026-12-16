@@ -26,15 +26,12 @@ from typing import Callable
 import numpy as np
 
 from . import __version__, audio
+from .errors import InputError
 from .percussion_split import METHODS as SPLIT_METHODS
 from .settings import catalog, default_config, model_dir, part_ids
 
 Progress = Callable[[dict], None]
 SCHEMA = "folkmusicsplit.manifest/1"
-
-
-class InputError(ValueError):
-    pass
 
 
 def _sig_hash(sig: dict) -> str:

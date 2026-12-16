@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import __version__, audio
+from ..errors import InputError
 from ..settings import default_config
 from . import grid as grid_mod
 from . import onsets, strokes
@@ -21,7 +22,7 @@ from . import video as video_mod
 SCHEMA = "folkmusicsplit.events/1"
 
 
-class TaikoInputError(ValueError):
+class TaikoInputError(InputError):
     pass
 
 

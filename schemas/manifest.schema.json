@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/YacobiHime/FolkMusicSplit/schemas/manifest.schema.json",
+  "title": "folkmusicsplit.manifest/1",
+  "type": "object",
+  "required": [
+    "schema",
+    "tool",
+    "created_at",
+    "input",
+    "ensemble",
+    "parts",
+    "detection",
+    "global_gain_db",
+    "residual",
+    "models",
+    "percussion_split",
+    "steps"
+  ],
+  "properties": {
+    "schema": { "const": "folkmusicsplit.manifest/1" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "created_at": { "type": "string" },
+    "input": {
+      "type": "object",
+      "required": ["name", "duration_s", "sample_rate", "frames"],
+      "properties": {
+        "name": { "type": "string" },
+        "duration_s": { "type": "number", "minimum": 0 },
+        "sample_rate": { "type": "integer", "minimum": 1 },
+        "frames": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ensemble": {
+      "type": "object",
+      "required": ["requested", "detection"],
+      "properties": {
+        "requested": { "type": ["array", "null"], "items": { "type": "string" } },
+        "detection": { "type": "boolean" }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "requested", "kept", "share_pct"],
+        "properties": {
+          "label": { "type": "string" },
+          "requested": { "type": "boolean" },
+          "kept": { "type": "boolean" },
+          "share_pct": { "type": ["number", "null"] },
+          "file": { "type": "string" },
+          "peak": { "type": "number" },
+          "peak_dbfs": { "type": "number" },
+          "rms_dbfs": { "type": "number" }
+        }
+      }
+    },
+    "detection": {
+      "type": "object",
+      "required": ["rules", "share_pct", "absent", "merged_into"],
+      "properties": {
+        "rules": { "type": "object" },
+        "share_pct": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "absent": { "type": "array", "items": { "type": "string" } },
+        "merged_into": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "global_gain_db": { "type": "number" },
+    "residual": { "type": "string" },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "sha256", "license", "source"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "sha256": { "type": "string" },
+          "license": { "type": "string" },
+          "source": { "type": "string" }
+        }
+      }
+    },
+    "percussion_split": { "type": ["string", "null"] },
+    "steps": { "type": "object" }
+  }
+}

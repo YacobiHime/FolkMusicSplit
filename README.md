@@ -7,7 +7,7 @@ Web サイト（郷土芸能のデジタルアーカイブなど）へ組み込�
 - 太鼓の楽譜は、打楽器用の五線譜に**第3間＝右の面、第2間＝左の面**で書きます（縁打ちは書きません）。
 - 設計と計画: [docs/design.md](docs/design.md)
 
-> **状態: M4（参照楽譜との対応付け・比較）まで。** 鉦・笛・唄の書き起こし（M5）以降も順次実装します（[docs/design.md §9](docs/design.md)）。
+> **状態: M6（組み込み準備）まで。** 安定した Python API・JSON Schema・`frame`・組み込み手順書・`--order` 対応を実装しました（M5 鉦・笛・唄の書き起こしは正解データ到着まで保留、[docs/design.md §9](docs/design.md)）。
 
 ## 準備
 
@@ -60,9 +60,10 @@ DIR/
 | 二子鬼剣舞（18分） | 唄・太鼓・笛・手平鉦 | なし |
 | 萩荘鶏舞（6分） | 唄・太鼓 | 笛・手平鉦 |
 
-### 太鼓の解析（M2）
+### 太鼓の解析（M2・M6）
 
 ```bash
+uv run folkmusicsplit frame INPUT.mp4 --out frame.png              # 面の円を指定するための 1 コマを書き出し（幅・高さ等を JSON 出力）
 uv run folkmusicsplit taiko DIR                                   # 音だけ（左右の精度は低い）
 uv run folkmusicsplit taiko DIR --video INPUT.mp4 --face 1334,640,290 --visible-face right --stick-side left
 ```
@@ -75,22 +76,28 @@ uv run folkmusicsplit taiko DIR --video INPUT.mp4 --face 1334,640,290 --visible-
 
 萩荘鶏舞（6分、動画あり、21秒）: 右の面 579・左の面 187・縁打ち 284・補正 40。参照楽譜と比べて、位置も左右も楽譜どおりの音 91.1%、左右の一致 96.5%（比べ方は M4 で入れる）。
 
-### 楽譜化・一括実行（M3・M4）
+### 楽譜化・一括実行（M3・M4・M6）
 
 ```bash
-uv run folkmusicsplit score DIR [--title 題名] [--reference ref.musicxml]
-uv run folkmusicsplit all INPUT --out DIR [--video INPUT.mp4 --face x,y,r --visible-face right --stick-side left] [--reference ref.musicxml]
+uv run folkmusicsplit score DIR [--title 題名] [--reference ref.musicxml] [--order "1-8,1-6,9-12"]
+uv run folkmusicsplit all INPUT --out DIR [--video INPUT.mp4 --face x,y,r --visible-face right --stick-side left] [--reference ref.musicxml] [--order "1-8,1-6,9-12"]
 ```
 
 - `score` は `DIR/events.json` を読み込み、`DIR/score/taiko.mid`・`taiko.musicxml`・`taiko.pdf`（A4、打楽器用五線譜、右＝第3間・左＝第2間・符尾上向き・縁打ち省略・補正打点は括弧付き、段頭に時刻）を出力する。
-- `--reference` に参照楽譜の MusicXML を渡すと、繰り返し・括弧・D.S.・D.C.・Coda を展開して演奏の拍列と対応付け、追加で以下を出力する:
+- `--reference` に参照楽譜の MusicXML を渡すと、繰り返し・括弧・D.S.・D.C.・Coda を展開して演奏の拍列と対応付け（`--order` で演奏順を明示することも可能）、追加で以下を出力する:
   - `DIR/score/compare.json` — 対応付け結果・全体/練習記号別・補正あり/なしの一致率
   - `DIR/score/compare.pdf` — 演奏順の 2 段比較（上＝楽譜、下＝演奏。赤＝楽譜にない、橙＝左右違い、青＝演奏なし）
-  - `DIR/score/taiko_score_format.{musicxml,pdf}` — 参照楽譜と同じ体裁の採譜（`*N通り`・演奏のみ区間付き）
+  - `DIR/score/taiko_score_format.{musicxml,pdf}` — 参照楽譜と同じ体裁の採譜（`*N通り`・`（演奏なし）`・演奏のみ区間付き）
   - `DIR/score/compare_score_format.pdf` — 参照楽譜と同じ体裁の 2 段比較
 - `all` は `separate` → `taiko` → `score` を続けて実行する（太鼓が鳴っていない編成では解析・楽譜化を省いて終了コード 0 で終える）。
 
-萩荘鶏舞（6分）: M3 の書き出し 154小節・A4 4ページ（1.2秒）、MIDI の打点数は `events.json` と完全一致（右 579・左 187・縁打ち 284・補正 40）。M4 の参照比較（4.2秒）: 補正ありで **楽譜どおり 89.4%・左右一致 95.3%・再現率 93.8%・適合率 96.0%**（補正なしは楽譜どおり 86.4%・再現率 90.9%）。
+萩荘鶏舞（6分）: M3 の書き出し 154小節・A4 4ページ（1.2秒）、MIDI の打点数は `events.json` と完全一致（右 579・左 187・縁打ち 284・補正 40）。M4 の参照比較（4.2秒）: 自動展開で補正あり **楽譜どおり 89.4%・左右一致 95.3%・再現率 93.8%・適合率 96.0%**（補正なし 86.4%・90.9%）、`--order` 明示で **楽譜どおり 89.8%・左右一致 95.3%・再現率 94.3%・適合率 95.6%**。
+
+### Web サイトへの組み込み（Python API / 契約）
+
+- Python からは `from folkmusicsplit import api`（`separate`, `analyze_taiko`, `make_score`, `run_all`, `extract_frame`, `validate`、例外 `InputError` / `GpuMemoryError`）を利用できます。
+- 組み込みの手順: [docs/integration.md](docs/integration.md)
+- 出力の契約と JSON Schema: [docs/contracts.md](docs/contracts.md) / [schemas/](schemas/)
 
 終了コード: 0 成功 / 1 失敗 / 2 入力不正 / 3 GPU メモリ不足。
 

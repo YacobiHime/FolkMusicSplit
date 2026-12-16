@@ -196,14 +196,15 @@ M4 の実装と結果（2026-12-16）: `reference/`（`musicxml_in.py`・`unfold
 
 ```bash
 folkmusicsplit separate  INPUT --out DIR [--ensemble uta,taiko,fue,kane] [--device cuda]
+folkmusicsplit frame     VIDEO --out frame.png [--time 秒]
 folkmusicsplit taiko     DIR [--video INPUT.mp4 --face "x,y,r" --visible-face right]
-folkmusicsplit score     DIR [--reference ref.musicxml]   # MIDI / MusicXML / PDF / 比較
+folkmusicsplit score     DIR [--reference ref.musicxml] [--order "1-8,1-6,9-12"]
 folkmusicsplit check     DIR
 folkmusicsplit all       INPUT --out DIR [...]             # 上をまとめて
 ```
 
-- 進捗は `--progress-json` で JSON Lines（Web のジョブから読む用）。終了コードは 0 成功 / 1 失敗 / 2 入力不正 / 3 GPU メモリ不足（FPA の audio-worker と同じ）。
-- Python からは `folkmusicsplit.separate(...)` などの関数で同じことができる。
+- 進捗は `--progress-json` で JSON Lines（Web のジョブから読む用）。終了コードは 0 成功 / 1 失敗 / 2 入力不正 / 3 GPU メモリ不足。
+- Python からは `from folkmusicsplit import api`（`separate`, `analyze_taiko`, `make_score`, `run_all`, `extract_frame`, `validate`）で同じことができる（[docs/integration.md](integration.md)・[docs/contracts.md](contracts.md)）。
 
 ### 7.2 出力
 
@@ -213,7 +214,7 @@ DIR/
 ├── stems/{uta,taiko,fue,kane}.flac   鳴っていたパートだけ
 ├── stems/taiko_{right,left,rim}.flac 太鼓の面ごと（§5.6）
 ├── events.json          §6.1
-├── score/taiko.mid, taiko.musicxml, taiko.pdf, (compare.pdf, compare.json)
+├── score/taiko.mid, taiko.musicxml, taiko.pdf, (compare.json, compare.pdf, taiko_score_format.*, compare_score_format.pdf)
 └── work/                中間ファイル（original.wav、残り など）
 ```
 
@@ -223,17 +224,17 @@ DIR/
 FolkMusicSplit/
 ├── README.md  AGENTS.md  LICENSE  MODELS.md  SHA256SUMS.txt  UPSTREAM.md
 ├── pyproject.toml  uv.lock            Python 3.12、torch cu128
+├── schemas/                           出力 JSON の JSON Schema（manifest / events / compare）
 ├── scripts/fetch-models.sh
 ├── src/folkmusicsplit/
-│   ├── cli.py
+│   ├── api.py  cli.py  errors.py
 │   ├── catalog.yaml  config.yaml
-│   ├── separate/     audio.py, cascade.py, detect.py, percussion_split.py
-│   ├── taiko/        onsets.py, grid.py, strokes.py（縁/左右）, video.py, recover.py, split_faces.py
-│   ├── transcribe/   kane.py, fue.py, uta.py
+│   ├── audio.py  check.py  models.py  percussion_split.py  pipeline.py  separators.py  settings.py
+│   ├── taiko/        onsets.py, grid.py, strokes.py（縁/左右）, video.py, __init__.py（run・補正・面ごと）
 │   ├── notation/     events.py, midi.py, musicxml.py, render.py（verovio→PDF）
 │   └── reference/    musicxml_in.py, unfold.py, align.py, compare.py
 ├── tests/            合成音・合成映像だけで CPU で動く試験
-└── docs/design.md    この文書
+└── docs/             design.md, contracts.md, integration.md
 ```
 
 ## 9. 実装の流れ（段階と完了条件）
@@ -245,8 +246,8 @@ FolkMusicSplit/
 | M2 | 太鼓の解析（打点・グリッド・縁・左右・補正・面ごとの音） | 萩荘で、手元のスクリプトと同じ結果（左右一致 94%、楽譜どおり 89%）を再現 |
 | M3 | 楽譜化（events.json・MIDI・MusicXML・PDF） | 萩荘の採譜 PDF が今と同じ体裁で出る |
 | M4 | 参照楽譜（MusicXML 入力・展開・対応付け・比較） | 萩中鶏舞楽譜の MusicXML（手元のみ）で比較 PDF と一致率が出る |
-| M5 | 鉦・笛・唄の書き起こし（下書き） | MIDI が出る。精度の評価は保存会の録音が届いてから |
-| M6 | 組み込みの準備 | FPA から呼ぶ方法（パッケージとして入れる／ワーカーから CLI を呼ぶ）を README に書く |
+| M5 | 鉦・笛・唄の書き起こし（**保留**） | 保存会の単独・正解録音が届き次第、実装を進める |
+| M6 | 組み込みの準備 | `api.py`・JSON Schema・`frame`・`docs/contracts.md`・`docs/integration.md` が揃い、契約試験が通る |
 
 M1〜M4 は萩荘の実験コード（手元の非公開の資料）を整理して移す作業が中心。各段階の終わりにコミットして push する。
 

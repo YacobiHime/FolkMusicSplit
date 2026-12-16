@@ -7,8 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
+from ..errors import InputError
 
-class NotationInputError(ValueError):
+
+class NotationInputError(InputError):
     """楽譜化の入力（events.json）が欠けている、または不正。"""
 
 

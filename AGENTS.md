@@ -33,7 +33,11 @@
 | `src/folkmusicsplit/taiko/` | 太鼓の解析: `onsets`（打点・共鳴）、`grid`（拍・16分）、`strokes`（縁打ち・左右）、`video`（見えている面への接触）、`__init__`（run・補正・events.json・面ごとの音） |
 | `src/folkmusicsplit/notation/` | 楽譜化: `events`（拍グリッド・小節）、`midi`（2トラック MIDI）、`musicxml`（打楽器用五線譜）、`render`（verovio → A4 PDF）、`__init__`（`score`） |
 | `src/folkmusicsplit/reference/` | 参照楽譜: `musicxml_in`（MusicXML 読み込み）、`unfold`（展開）、`align`（DP 対応付け）、`compare`（一致率・比較・楽譜形式）、`__init__`（`run`） |
+| `src/folkmusicsplit/errors.py` | 公開例外の基底（`InputError`, `GpuMemoryError`） |
+| `src/folkmusicsplit/api.py` | 組み込み向けの安定した Python API（`separate`, `analyze_taiko`, `make_score`, `run_all`, `extract_frame`, `validate`） |
 | `src/folkmusicsplit/cli.py` | CLI（`folkmusicsplit`） |
+| `schemas/` | 出力 JSON 契約の JSON Schema（`manifest` / `events` / `compare`） |
+| `docs/` | 設計（`design.md`）、出力契約（`contracts.md`）、組み込み手順（`integration.md`） |
 | `scripts/fetch-models.sh` | 重みの取得 |
 | `tests/` | CPU だけで動く試験 |
 

@@ -3,6 +3,7 @@
   folkmusicsplit models list|verify|fetch   モデルの一覧・照合・取得
   folkmusicsplit separate INPUT --out DIR   4パートの分離。鳴っていないパートは省く
   folkmusicsplit check DIR                  分離の出力の検証
+  folkmusicsplit frame VIDEO --out PNG      面の円を指定するための1コマ書き出し
   folkmusicsplit taiko DIR [--video V --face x,y,r]  太鼓の打点を右・左・縁に分けて書き起こす
   folkmusicsplit score DIR                  楽譜化・比較（M3・M4）
   folkmusicsplit all INPUT --out DIR        上をまとめて実行
@@ -16,9 +17,9 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, api
 from .models import ModelError, copy_from, download, verify
-from .settings import catalog, default_config, model_dir, part_ids
+from .settings import catalog, model_dir, part_ids
 
 EXIT_OK, EXIT_FAIL, EXIT_BAD_INPUT, EXIT_OOM = 0, 1, 2, 3
 
@@ -28,22 +29,18 @@ def _make_progress(progress_json: bool):
         if progress_json:
             print(json.dumps(ev, ensure_ascii=False), flush=True)
         else:
-            extra = "".join(f" {k}={v}" for k, v in ev.items() if k not in ("step", "status"))
+            extra = "".join(f" {k}={v}" for k, v in ev.items() if k not in ("step", "status", "fraction"))
             print(f"[{ev['step']}] {ev['status']}{extra}", file=sys.stderr, flush=True)
 
     return progress
 
 
-def _separate_options(args) -> tuple[dict, list[str] | None]:
-    cfg = {}
-    if args.device:
-        cfg["device"] = args.device
-    if args.no_detect:
-        cfg["detection"] = {**default_config()["detection"], "enabled": False}
+def _separate_options(args) -> tuple[bool, list[str] | None]:
+    detect = not args.no_detect
     ensemble = None
     if args.ensemble is not None:
         ensemble = [p.strip() for p in args.ensemble.split(",") if p.strip()]
-    return cfg, ensemble
+    return detect, ensemble
 
 
 def _cmd_models(args) -> int:
@@ -71,22 +68,25 @@ def _cmd_models(args) -> int:
 
 
 def _cmd_separate(args) -> int:
-    from .pipeline import InputError, run
-    from .separators import is_cuda_oom
-
-    cfg, ensemble = _separate_options(args)
+    detect, ensemble = _separate_options(args)
     progress = _make_progress(args.progress_json)
 
     try:
-        man = run(args.input, args.out, config=cfg, ensemble=ensemble, force=args.force, progress=progress)
-    except InputError as e:
+        man = api.separate(
+            args.input,
+            args.out,
+            ensemble=ensemble,
+            detect=detect,
+            device=args.device,
+            force=args.force,
+            progress=progress,
+        )
+    except api.InputError as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
-    except Exception as e:
-        if is_cuda_oom(e):
-            print(f"GPU メモリ不足: {e}", file=sys.stderr)
-            return EXIT_OOM
-        raise
+    except api.GpuMemoryError as e:
+        print(f"{e}", file=sys.stderr)
+        return EXIT_OOM
     kept = [p for p, i in man["parts"].items() if i["kept"]]
     print(f"出力: {args.out}  パート: {', '.join(kept) or 'なし'}  省いた: {', '.join(man['detection']['absent']) or 'なし'}", file=sys.stderr)
     return EXIT_OK
@@ -102,14 +102,28 @@ def _cmd_check(args) -> int:
     return EXIT_OK if not problems else EXIT_FAIL
 
 
-def _cmd_taiko(args) -> int:
-    from .taiko import TaikoInputError, run
+def _cmd_frame(args) -> int:
+    try:
+        res = api.extract_frame(args.video, args.out, time=args.time)
+    except api.InputError as e:
+        print(f"入力エラー: {e}", file=sys.stderr)
+        return EXIT_BAD_INPUT
+    print(json.dumps(res, ensure_ascii=False))
+    return EXIT_OK
 
+
+def _cmd_taiko(args) -> int:
     progress = _make_progress(args.progress_json)
     try:
-        doc = run(args.dir, video=args.video, face=args.face, visible_face=args.visible_face,
-                  stick_side=args.stick_side, progress=progress)
-    except TaikoInputError as e:
+        doc = api.analyze_taiko(
+            args.dir,
+            video=args.video,
+            face=args.face,
+            visible_face=args.visible_face,
+            stick_side=args.stick_side,
+            progress=progress,
+        )
+    except api.InputError as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
     c = doc["parts"]["taiko"]["counts"]
@@ -118,13 +132,16 @@ def _cmd_taiko(args) -> int:
 
 
 def _cmd_score(args) -> int:
-    from .notation import NotationInputError, score
-    from .reference import ReferenceInputError
-
     progress = _make_progress(args.progress_json)
     try:
-        res = score(args.dir, title=args.title, reference=args.reference, progress=progress)
-    except (NotationInputError, ReferenceInputError) as e:
+        res = api.make_score(
+            args.dir,
+            title=args.title,
+            reference=args.reference,
+            order=args.order,
+            progress=progress,
+        )
+    except api.InputError as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
     msg = f"楽譜: {res['measures']}小節 / {res['pages']}ページ（{res['pdf']}）"
@@ -136,49 +153,44 @@ def _cmd_score(args) -> int:
 
 
 def _cmd_all(args) -> int:
-    from .notation import NotationInputError, score
-    from .pipeline import InputError, run as run_separate
-    from .reference import ReferenceInputError
-    from .separators import is_cuda_oom
-    from .taiko import TaikoInputError, run as run_taiko
-
-    cfg, ensemble = _separate_options(args)
+    detect, ensemble = _separate_options(args)
     progress = _make_progress(args.progress_json)
 
     try:
-        man = run_separate(args.input, args.out, config=cfg, ensemble=ensemble, force=args.force, progress=progress)
-    except InputError as e:
+        out = api.run_all(
+            args.input,
+            args.out,
+            ensemble=ensemble,
+            detect=detect,
+            device=args.device,
+            force=args.force,
+            video=args.video,
+            face=args.face,
+            visible_face=args.visible_face,
+            stick_side=args.stick_side,
+            reference=args.reference,
+            title=args.title,
+            order=args.order,
+            progress=progress,
+        )
+    except api.InputError as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
-    except Exception as e:
-        if is_cuda_oom(e):
-            print(f"GPU メモリ不足: {e}", file=sys.stderr)
-            return EXIT_OOM
-        raise
+    except api.GpuMemoryError as e:
+        print(f"{e}", file=sys.stderr)
+        return EXIT_OOM
 
+    man = out["manifest"]
     kept = [p for p, i in man["parts"].items() if i["kept"]]
-    if not man["parts"].get("taiko", {}).get("kept"):
+    if out["skipped_taiko"]:
         print(
             f"完了: パート {', '.join(kept) or 'なし'}（太鼓が鳴っていないため解析・楽譜化は省略しました）",
             file=sys.stderr,
         )
         return EXIT_OK
 
-    video = args.video or (args.input if args.face else None)
-    try:
-        doc = run_taiko(args.out, video=video, face=args.face, visible_face=args.visible_face,
-                        stick_side=args.stick_side, progress=progress)
-    except TaikoInputError as e:
-        print(f"入力エラー: {e}", file=sys.stderr)
-        return EXIT_BAD_INPUT
-
-    try:
-        res = score(args.out, title=args.title, reference=args.reference, progress=progress)
-    except (NotationInputError, ReferenceInputError) as e:
-        print(f"入力エラー: {e}", file=sys.stderr)
-        return EXIT_BAD_INPUT
-
-    c = doc["parts"]["taiko"]["counts"]
+    c = out["events"]["parts"]["taiko"]["counts"]
+    res = out["score"]
     print(
         f"完了: パート {', '.join(kept) or 'なし'} / "
         f"右 {c['right']}・左 {c['left']}・縁 {c['rim']}・補正 {c['recovered']} / "
@@ -224,6 +236,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("dir")
     c.set_defaults(func=_cmd_check)
 
+    fr = sub.add_parser("frame", help="動画から面の円を指定するための 1 コマを PNG で書き出す")
+    fr.add_argument("video", help="動画ファイル")
+    fr.add_argument("--out", required=True, help="書き出す PNG ファイル")
+    fr.add_argument("--time", type=float, help="切り出す時刻（秒。省略時は動画の長さの 1/3）")
+    fr.set_defaults(func=_cmd_frame)
+
     t = sub.add_parser("taiko", help="太鼓の打点を右の面・左の面・縁打ちに分けて書き起こす（separate の後）")
     t.add_argument("dir", help="separate の出力フォルダ")
     _add_taiko_args(t)
@@ -234,6 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("dir", help="taiko の出力フォルダ（events.json を含む）")
     sc.add_argument("--title", help="楽譜の題名（省略時は入力ファイル名から作る）")
     sc.add_argument("--reference", help="参照楽譜の MusicXML（対応付け・比較・楽譜形式の PDF を作る）")
+    sc.add_argument("--order", help="参照楽譜の演奏順を明示（例: \"1-8,1-6,9-12\"）")
     sc.add_argument("--progress-json", action="store_true")
     sc.set_defaults(func=_cmd_score)
 
@@ -242,6 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_taiko_args(al)
     al.add_argument("--title", help="楽譜の題名（省略時は入力ファイル名から作る）")
     al.add_argument("--reference", help="参照楽譜の MusicXML（対応付け・比較・楽譜形式の PDF を作る）")
+    al.add_argument("--order", help="参照楽譜の演奏順を明示（例: \"1-8,1-6,9-12\"）")
     al.add_argument("--progress-json", action="store_true")
     al.set_defaults(func=_cmd_all)
     return p

@@ -24,6 +24,7 @@ def run(
     ref_path: str | Path,
     taiko_score: TaikoScore,
     *,
+    order: str | None = None,
     progress=None,
 ) -> dict:
     """`taiko_score` と参照楽譜 `ref_path` を比べ、`out_dir/score/` に比較・楽譜形式ファイルを書き出す。"""
@@ -34,10 +35,15 @@ def run(
     emit({"step": "reference.align", "status": "start"})
     ref = musicxml_in.load(ref_path)
     perf_beats = _face_beat_slice(taiko_score)
-    unfolded = unfold.unfold(ref)
+    if order is not None:
+        unfolded = unfold.parse_order(order, ref)
+        unfold_mode = "explicit"
+    else:
+        unfolded = unfold.unfold(ref)
+        unfold_mode = "auto"
     segments, total_cost = align.align(perf_beats, ref, unfolded)
 
-    cmp_doc = compare.build_compare_json(ref, unfolded, segments, total_cost)
+    cmp_doc = compare.build_compare_json(ref, unfolded, segments, total_cost, unfold_mode=unfold_mode)
     cmp_json_path = score_dir / "compare.json"
     cmp_json_path.write_text(json.dumps(cmp_doc, ensure_ascii=False, indent=2), encoding="utf-8")
 

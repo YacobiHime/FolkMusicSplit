@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/YacobiHime/FolkMusicSplit/schemas/compare.schema.json",
+  "title": "folkmusicsplit.compare/1",
+  "type": "object",
+  "required": ["schema", "reference", "warnings", "summary", "sections", "segments"],
+  "properties": {
+    "schema": { "const": "folkmusicsplit.compare/1" },
+    "reference": {
+      "type": "object",
+      "required": ["name", "measures", "unfold_mode", "unfolded_measures"],
+      "properties": {
+        "name": { "type": "string" },
+        "measures": { "type": "integer", "minimum": 1 },
+        "unfold_mode": { "enum": ["auto", "explicit"] },
+        "unfolded_measures": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "summary": {
+      "type": "object",
+      "required": ["total_cost", "matched_segments", "free_segments", "with_recovered", "without_recovered"],
+      "properties": {
+        "total_cost": { "type": "number" },
+        "matched_segments": { "type": "integer", "minimum": 0 },
+        "free_segments": { "type": "integer", "minimum": 0 },
+        "with_recovered": { "$ref": "#/$defs/metrics" },
+        "without_recovered": { "$ref": "#/$defs/metrics" }
+      }
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["with_recovered", "without_recovered"],
+        "properties": {
+          "with_recovered": { "$ref": "#/$defs/metrics" },
+          "without_recovered": { "$ref": "#/$defs/metrics" }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "measure",
+          "measure_index",
+          "unfolded_pos",
+          "start_beat",
+          "time_s",
+          "perf_beats",
+          "ref_beats"
+        ],
+        "properties": {
+          "kind": { "enum": ["ref", "free"] },
+          "measure": { "type": ["string", "null"] },
+          "measure_index": { "type": ["integer", "null"] },
+          "unfolded_pos": { "type": ["integer", "null"] },
+          "start_beat": { "type": "integer", "minimum": 0 },
+          "time_s": { "type": "number" },
+          "perf_beats": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[CAca-]{4}$" }
+          },
+          "ref_beats": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "pattern": "^[CA-]{4}$" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "required": [
+        "ref_notes",
+        "perf_notes",
+        "pos_match",
+        "exact_match",
+        "side_mismatch",
+        "extra",
+        "missed",
+        "recall",
+        "precision",
+        "side_accuracy",
+        "exact_rate"
+      ],
+      "properties": {
+        "ref_notes": { "type": "integer", "minimum": 0 },
+        "perf_notes": { "type": "integer", "minimum": 0 },
+        "pos_match": { "type": "integer", "minimum": 0 },
+        "exact_match": { "type": "integer", "minimum": 0 },
+        "side_mismatch": { "type": "integer", "minimum": 0 },
+        "extra": { "type": "integer", "minimum": 0 },
+        "missed": { "type": "integer", "minimum": 0 },
+        "recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "precision": { "type": "number", "minimum": 0, "maximum": 1 },
+        "side_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "exact_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

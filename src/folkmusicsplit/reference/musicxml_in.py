@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..errors import InputError
 from ..settings import catalog
 
 _STEP_NUM = {"C": 0, "D": 1, "E": 2, "F": 3, "G": 4, "A": 5, "B": 6}
@@ -16,7 +17,7 @@ _RE_TO_CODA = re.compile(r"to\s*coda", re.IGNORECASE)
 _RE_FINE = re.compile(r"\bfine\b", re.IGNORECASE)
 
 
-class ReferenceInputError(ValueError):
+class ReferenceInputError(InputError):
     """参照楽譜（MusicXML）の入力が欠けている、または不正。"""
 
 

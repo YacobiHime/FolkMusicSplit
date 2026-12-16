@@ -97,6 +97,8 @@ def build_compare_json(
     unfolded: Sequence[int],
     segments: Sequence[AlignedSegment],
     total_cost: float,
+    *,
+    unfold_mode: str = "auto",
 ) -> dict:
     """`compare.json` 用の辞書を作る。"""
     sec_of = _section_map(ref)
@@ -149,6 +151,7 @@ def build_compare_json(
         "reference": {
             "name": ref.name,
             "measures": len(ref.measures),
+            "unfold_mode": unfold_mode,
             "unfolded_measures": [ref.measures[i].number for i in unfolded],
         },
         "warnings": list(ref.warnings),
@@ -518,10 +521,15 @@ def build_score_format_xml(
     runs = _free_runs(segments)
     root, [part_el] = _build_score_root(f"{score.title}（楽譜形式）", ["太鼓"])
 
+    prev_unplayed = False
     for m in ref.measures:
         m_el = copy.deepcopy(m.xml_element)
         _strip_lyrics_from_measure(m_el)
         rep_beats, n_var, _ = rep[m.index]
+        unplayed = n_var == 0
+        if unplayed and not prev_unplayed:
+            _insert_before_notes(m_el, _make_words_direction("（演奏なし）", size=7.5))
+        prev_unplayed = unplayed
         if n_var > 1:
             _insert_before_notes(m_el, _make_words_direction(f"*{n_var}通り", size=7.5))
         nxml = measure_notes_xml(rep_beats)
@@ -556,17 +564,22 @@ def build_score_format_compare_xml(
     runs = _free_runs(segments)
     root, [p1_el, p2_el] = _build_score_root(f"{score.title}（楽譜形式の比較）", ["楽譜", "演奏"])
 
+    prev_unplayed = False
     for m in ref.measures:
         rep_beats, n_var, _ = rep[m.index]
-        if n_var == 0:
+        unplayed = n_var == 0
+        if unplayed:
             rc, _ = _segment_colors(["----"] * len(m.beats_grid), m.beats_grid)
             pc: dict[tuple[int, int], str] = {}
         else:
             rc, pc = _segment_colors(rep_beats, m.beats_grid)
 
-        # 上段（楽譜）: 元の音符・歌詞を保ち、色と *N通り を付ける
+        # 上段（楽譜）: 元の音符・歌詞を保ち、色と *N通り / （演奏なし） を付ける
         m1 = copy.deepcopy(m.xml_element)
         _color_ref_measure_notes(m1, m.divisions, len(m.beats_grid) * 4, rc)
+        if unplayed and not prev_unplayed:
+            _insert_before_notes(m1, _make_words_direction("（演奏なし）", size=7.5))
+        prev_unplayed = unplayed
         if n_var > 1:
             _insert_before_notes(m1, _make_words_direction(f"*{n_var}通り", size=7.5))
         # below の direction は下段の下へ移す

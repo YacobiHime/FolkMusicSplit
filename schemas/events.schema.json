@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/YacobiHime/FolkMusicSplit/schemas/events.schema.json",
+  "title": "folkmusicsplit.events/1",
+  "type": "object",
+  "required": ["schema", "tool", "created_at", "beats", "tempo_bpm", "parts"],
+  "properties": {
+    "schema": { "const": "folkmusicsplit.events/1" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "created_at": { "type": "string" },
+    "beats": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "number" }
+    },
+    "tempo_bpm": { "type": "number", "exclusiveMinimum": 0 },
+    "parts": {
+      "type": "object",
+      "required": ["taiko"],
+      "properties": {
+        "taiko": {
+          "type": "object",
+          "required": ["source", "rim", "counts", "events"],
+          "properties": {
+            "source": {
+              "type": "object",
+              "required": ["stem", "video"],
+              "properties": {
+                "stem": { "type": "string" },
+                "video": {
+                  "type": ["object", "null"],
+                  "required": ["name", "fps", "face", "visible_face", "stick_side", "lag_frames"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "fps": { "type": "number", "exclusiveMinimum": 0 },
+                    "face": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": { "type": "number" }
+                    },
+                    "visible_face": { "enum": ["right", "left"] },
+                    "stick_side": { "enum": ["left", "right"] },
+                    "lag_frames": { "type": "integer" }
+                  }
+                }
+              }
+            },
+            "rim": {
+              "type": "object",
+              "required": ["gap_db", "threshold_db"],
+              "properties": {
+                "gap_db": { "type": ["number", "null"] },
+                "threshold_db": { "type": ["number", "null"] }
+              }
+            },
+            "counts": {
+              "type": "object",
+              "required": ["right", "left", "rim", "recovered"],
+              "properties": {
+                "right": { "type": "integer", "minimum": 0 },
+                "left": { "type": "integer", "minimum": 0 },
+                "rim": { "type": "integer", "minimum": 0 },
+                "recovered": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "time",
+                  "grid",
+                  "beat",
+                  "kind",
+                  "velocity",
+                  "level_db",
+                  "confidence",
+                  "source",
+                  "recovered"
+                ],
+                "properties": {
+                  "time": { "type": "number" },
+                  "grid": { "type": "integer" },
+                  "beat": { "type": "number" },
+                  "kind": { "enum": ["right", "left", "rim"] },
+                  "velocity": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "level_db": { "type": ["number", "null"] },
+                  "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "source": { "enum": ["audio", "video", "video+audio"] },
+                  "recovered": { "type": "boolean" },
+                  "contact": { "type": "number" },
+                  "onset_strength": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

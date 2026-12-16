@@ -1,7 +1,7 @@
 """参照楽譜の繰り返し・1番/2番括弧・D.S.・D.C.・Coda を展開して演奏順の列にする。"""
 from __future__ import annotations
 
-from .musicxml_in import ReferenceScore
+from .musicxml_in import ReferenceInputError, ReferenceScore
 
 
 def _build_ending_table(ref: ReferenceScore) -> tuple[dict[int, tuple[int, ...]], dict[int, int], dict[int, int]]:
@@ -105,4 +105,35 @@ def unfold(ref: ReferenceScore) -> list[int]:
 
         i += 1
 
+    return order
+
+
+def parse_order(spec: str, ref: ReferenceScore) -> list[int]:
+    """`\"1-4,2-3,5\"` のような小節番号指定を 0 始まりインデックス列へ変換する。"""
+    text = (spec or "").strip()
+    if not text:
+        raise ReferenceInputError("--order が空です")
+    num_to_idx = {m.number: m.index for m in ref.measures}
+    order: list[int] = []
+    for raw in text.split(","):
+        tok = raw.strip()
+        if not tok:
+            raise ReferenceInputError(f"--order の書式が不正です: {spec!r}")
+        if "-" in tok:
+            parts = tok.split("-")
+            if len(parts) != 2:
+                raise ReferenceInputError(f"--order の範囲指定が不正です: {tok!r}")
+            a, b = parts[0].strip(), parts[1].strip()
+            if a not in num_to_idx or b not in num_to_idx:
+                raise ReferenceInputError(f"--order に存在しない小節番号があります: {tok!r}")
+            ia, ib = num_to_idx[a], num_to_idx[b]
+            if ia > ib:
+                raise ReferenceInputError(f"--order の範囲が逆順です: {tok!r}")
+            order.extend(range(ia, ib + 1))
+        else:
+            if tok not in num_to_idx:
+                raise ReferenceInputError(f"--order に存在しない小節番号があります: {tok!r}")
+            order.append(num_to_idx[tok])
+    if not order:
+        raise ReferenceInputError("--order の結果が空です")
     return order

@@ -12,10 +12,13 @@ def score(
     *,
     title: str | None = None,
     reference: str | Path | None = None,
+    order: str | None = None,
     progress=None,
 ) -> dict:
     """`out_dir/events.json` から `out_dir/score/taiko.{mid,musicxml,pdf}` を作る。
     `reference` があれば参照楽譜との対応付け・比較・楽譜形式の PDF も書き出す。"""
+    if order is not None and reference is None:
+        raise NotationInputError("--order は --reference と一緒に指定します")
     emit = progress or (lambda e: None)
     data = events.load(out_dir, title=title)
     score_dir = Path(out_dir) / "score"
@@ -49,7 +52,7 @@ def score(
     if reference is not None:
         from ..reference import run as run_reference
 
-        out["reference"] = run_reference(out_dir, reference, data, progress=emit)
+        out["reference"] = run_reference(out_dir, reference, data, order=order, progress=emit)
 
     emit({"step": "score", "status": "done", "measures": len(data.measures), "pages": pages})
     return out
