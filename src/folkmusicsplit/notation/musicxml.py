@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from typing import Sequence
 
 from ..settings import catalog
 from .events import Measure, TaikoScore
@@ -84,6 +85,7 @@ def _note_xml(
     ev: tuple[str, int],
     staff: dict[str, tuple[str, int]],
     beam: list[tuple[int, str]] | None = None,
+    color: str | None = None,
 ) -> str:
     kind, dur = ev
     tname, dot = TYPE[dur]
@@ -92,12 +94,42 @@ def _note_xml(
         return f"<note><rest/><duration>{dur}</duration><voice>1</voice><type>{tname}</type>{dots}</note>"
     step, octave = staff[kind]
     par = ' parentheses="yes"' if kind.islower() else ""
+    col = f' color="{color}"' if color else ""
     bx = "".join(f'<beam number="{num}">{val}</beam>' for num, val in (beam or []))
     return (
-        f"<note><unpitched><display-step>{step}</display-step><display-octave>{octave}</display-octave></unpitched>"
+        f"<note{col}><unpitched><display-step>{step}</display-step><display-octave>{octave}</display-octave></unpitched>"
         f"<duration>{dur}</duration><voice>1</voice><type>{tname}</type>{dots}<stem>up</stem>"
-        f"<notehead{par}>normal</notehead>{bx}</note>"
+        f"<notehead{col}{par}>normal</notehead>{bx}</note>"
     )
+
+
+def measure_notes_xml(
+    grids: Sequence[str],
+    *,
+    colors: dict[tuple[int, int], str] | None = None,
+    staff: dict[str, tuple[str, int]] | None = None,
+) -> str:
+    """拍グリッドの列から 1 小節分の `<note>` 要素列を生成する。"""
+    staff_map = staff or _staff_positions()
+    if all(g == "----" for g in grids):
+        return f'<note><rest measure="yes"/><duration>{len(grids) * DIVISIONS}</duration><voice>1</voice></note>'
+
+    parts: list[str] = []
+    bi = 0
+    while bi < len(grids):
+        if grids[bi] == "----" and bi % 2 == 0 and bi + 1 < len(grids) and grids[bi + 1] == "----":
+            parts.append(_note_xml(("r", 8), staff_map))
+            bi += 2
+            continue
+        evs = beat_events(grids[bi])
+        beams = beams_for(evs)
+        slot = 0
+        for idx, ev in enumerate(evs):
+            col = colors.get((bi, slot)) if (colors and ev[0] != "r") else None
+            parts.append(_note_xml(ev, staff_map, beams[idx], color=col))
+            slot += ev[1]
+        bi += 1
+    return "".join(parts)
 
 
 def measure_xml(
@@ -131,23 +163,7 @@ def measure_xml(
             "</direction-type></direction>"
         )
 
-    grids = [b.grid for b in measure.beats]
-    if all(g == "----" for g in grids):
-        parts.append(f'<note><rest measure="yes"/><duration>{4 * DIVISIONS}</duration><voice>1</voice></note>')
-        parts.append("</measure>")
-        return "".join(parts)
-
-    bi = 0
-    while bi < len(grids):
-        if grids[bi] == "----" and bi % 2 == 0 and bi + 1 < len(grids) and grids[bi + 1] == "----":
-            parts.append(_note_xml(("r", 8), staff_map))
-            bi += 2
-            continue
-        evs = beat_events(grids[bi])
-        beams = beams_for(evs)
-        for idx, ev in enumerate(evs):
-            parts.append(_note_xml(ev, staff_map, beams[idx]))
-        bi += 1
+    parts.append(measure_notes_xml([b.grid for b in measure.beats], staff=staff_map))
     parts.append("</measure>")
     return "".join(parts)
 

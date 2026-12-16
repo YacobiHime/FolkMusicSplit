@@ -43,6 +43,10 @@ class TaikoScore:
     counts: dict[str, int]
 
 
+def _format_title(stem: str) -> str:
+    return f"{stem}（採譜）" if stem.endswith("太鼓") else f"{stem} 太鼓の採譜"
+
+
 def _default_title(out_dir: Path, doc: dict) -> str:
     manifest_path = out_dir / "manifest.json"
     if manifest_path.exists():
@@ -50,12 +54,12 @@ def _default_title(out_dir: Path, doc: dict) -> str:
             man = json.loads(manifest_path.read_text(encoding="utf-8"))
             name = (man.get("input") or {}).get("name")
             if name:
-                return f"{Path(name).stem} 太鼓の採譜"
+                return _format_title(Path(name).stem)
         except (OSError, json.JSONDecodeError, TypeError):
             pass
     vinfo = ((doc.get("parts") or {}).get("taiko") or {}).get("source", {}).get("video")
     if isinstance(vinfo, dict) and vinfo.get("name"):
-        return f"{Path(vinfo['name']).stem} 太鼓の採譜"
+        return _format_title(Path(vinfo["name"]).stem)
     return "太鼓の採譜"
 
 

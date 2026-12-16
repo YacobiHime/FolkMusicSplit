@@ -32,6 +32,7 @@
 | `src/folkmusicsplit/audio.py` | 音声の入出力（stem-splitter から写した） |
 | `src/folkmusicsplit/taiko/` | 太鼓の解析: `onsets`（打点・共鳴）、`grid`（拍・16分）、`strokes`（縁打ち・左右）、`video`（見えている面への接触）、`__init__`（run・補正・events.json・面ごとの音） |
 | `src/folkmusicsplit/notation/` | 楽譜化: `events`（拍グリッド・小節）、`midi`（2トラック MIDI）、`musicxml`（打楽器用五線譜）、`render`（verovio → A4 PDF）、`__init__`（`score`） |
+| `src/folkmusicsplit/reference/` | 参照楽譜: `musicxml_in`（MusicXML 読み込み）、`unfold`（展開）、`align`（DP 対応付け）、`compare`（一致率・比較・楽譜形式）、`__init__`（`run`） |
 | `src/folkmusicsplit/cli.py` | CLI（`folkmusicsplit`） |
 | `scripts/fetch-models.sh` | 重みの取得 |
 | `tests/` | CPU だけで動く試験 |

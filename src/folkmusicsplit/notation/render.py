@@ -5,6 +5,7 @@ import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Sequence
 
 import cairosvg
 import pymupdf
@@ -31,9 +32,9 @@ VEROVIO_OPTIONS = {
 _SVG_NS = {"svg": "http://www.w3.org/2000/svg"}
 
 
-def _make_toolkit(xml: str) -> verovio.toolkit:
+def _make_toolkit(xml: str, options: dict | None = None) -> verovio.toolkit:
     tk = verovio.toolkit()
-    tk.setOptions(VEROVIO_OPTIONS)
+    tk.setOptions({**VEROVIO_OPTIONS, **(options or {})})
     tk.loadData(xml)
     return tk
 
@@ -54,9 +55,9 @@ def _find_cjk_font() -> str | None:
     return None
 
 
-def system_start_measures(xml: str) -> set[int]:
+def system_start_measures(xml: str, *, options: dict | None = None) -> set[int]:
     """verovio が組んだ各段の先頭小節番号（0 始まり）の集合を返す。"""
-    tk = _make_toolkit(xml)
+    tk = _make_toolkit(xml, options)
     starts: set[int] = set()
     idx = 0
     for page in range(1, tk.getPageCount() + 1):
@@ -69,9 +70,15 @@ def system_start_measures(xml: str) -> set[int]:
     return starts
 
 
-def to_pdf(xml: str, path: str | Path, *, footnote: str | None = FOOTNOTE) -> int:
+def to_pdf(
+    xml: str,
+    path: str | Path,
+    *,
+    footnote: str | Sequence[str] | None = FOOTNOTE,
+    options: dict | None = None,
+) -> int:
     """MusicXML 文字列から PDF を書き出し、ページ数を返す。"""
-    tk = _make_toolkit(xml)
+    tk = _make_toolkit(xml, options)
     doc = pymupdf.open()
     for page in range(1, tk.getPageCount() + 1):
         svg = tk.renderToSVG(page)
@@ -85,12 +92,18 @@ def to_pdf(xml: str, path: str | Path, *, footnote: str | None = FOOTNOTE) -> in
             doc.insert_pdf(page_pdf)
 
     if footnote and doc.page_count > 0:
-        font_path = _find_cjk_font()
-        pg = doc[0]
-        if font_path:
-            pg.insert_text((40, 822), footnote, fontsize=7.5, fontname="cjk", fontfile=font_path)
-        else:
-            pg.insert_text((40, 822), footnote, fontsize=7.5, fontname="japan")
+        lines = [footnote] if isinstance(footnote, str) else [ln for ln in footnote if ln]
+        if lines:
+            font_path = _find_cjk_font()
+            pg = doc[0]
+            base_y = 822 if len(lines) == 1 else 826 - 10 * (len(lines) - 1)
+            size = 7.5 if len(lines) == 1 else 6.5
+            for i, line in enumerate(lines):
+                y = base_y + i * 10
+                if font_path:
+                    pg.insert_text((40, y), line, fontsize=size, fontname="cjk", fontfile=font_path)
+                else:
+                    pg.insert_text((40, y), line, fontsize=size, fontname="japan")
 
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)

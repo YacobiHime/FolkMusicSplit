@@ -119,20 +119,26 @@ def _cmd_taiko(args) -> int:
 
 def _cmd_score(args) -> int:
     from .notation import NotationInputError, score
+    from .reference import ReferenceInputError
 
     progress = _make_progress(args.progress_json)
     try:
-        res = score(args.dir, title=args.title, progress=progress)
-    except NotationInputError as e:
+        res = score(args.dir, title=args.title, reference=args.reference, progress=progress)
+    except (NotationInputError, ReferenceInputError) as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
-    print(f"楽譜: {res['measures']}小節 / {res['pages']}ページ（{res['pdf']}）", file=sys.stderr)
+    msg = f"楽譜: {res['measures']}小節 / {res['pages']}ページ（{res['pdf']}）"
+    if "reference" in res:
+        wr = res["reference"]["summary"]["with_recovered"]
+        msg += f" / 参照比較: 楽譜どおり {wr['exact_rate'] * 100:.1f}%・左右一致 {wr['side_accuracy'] * 100:.1f}%"
+    print(msg, file=sys.stderr)
     return EXIT_OK
 
 
 def _cmd_all(args) -> int:
     from .notation import NotationInputError, score
     from .pipeline import InputError, run as run_separate
+    from .reference import ReferenceInputError
     from .separators import is_cuda_oom
     from .taiko import TaikoInputError, run as run_taiko
 
@@ -150,6 +156,14 @@ def _cmd_all(args) -> int:
             return EXIT_OOM
         raise
 
+    kept = [p for p, i in man["parts"].items() if i["kept"]]
+    if not man["parts"].get("taiko", {}).get("kept"):
+        print(
+            f"完了: パート {', '.join(kept) or 'なし'}（太鼓が鳴っていないため解析・楽譜化は省略しました）",
+            file=sys.stderr,
+        )
+        return EXIT_OK
+
     video = args.video or (args.input if args.face else None)
     try:
         doc = run_taiko(args.out, video=video, face=args.face, visible_face=args.visible_face,
@@ -159,12 +173,11 @@ def _cmd_all(args) -> int:
         return EXIT_BAD_INPUT
 
     try:
-        res = score(args.out, title=args.title, progress=progress)
-    except NotationInputError as e:
+        res = score(args.out, title=args.title, reference=args.reference, progress=progress)
+    except (NotationInputError, ReferenceInputError) as e:
         print(f"入力エラー: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
 
-    kept = [p for p, i in man["parts"].items() if i["kept"]]
     c = doc["parts"]["taiko"]["counts"]
     print(
         f"完了: パート {', '.join(kept) or 'なし'} / "
@@ -220,6 +233,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc = sub.add_parser("score", help="events.json から太鼓の MIDI・MusicXML・PDF を作る（taiko の後）")
     sc.add_argument("dir", help="taiko の出力フォルダ（events.json を含む）")
     sc.add_argument("--title", help="楽譜の題名（省略時は入力ファイル名から作る）")
+    sc.add_argument("--reference", help="参照楽譜の MusicXML（対応付け・比較・楽譜形式の PDF を作る）")
     sc.add_argument("--progress-json", action="store_true")
     sc.set_defaults(func=_cmd_score)
 
@@ -227,6 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_separate_args(al)
     _add_taiko_args(al)
     al.add_argument("--title", help="楽譜の題名（省略時は入力ファイル名から作る）")
+    al.add_argument("--reference", help="参照楽譜の MusicXML（対応付け・比較・楽譜形式の PDF を作る）")
     al.add_argument("--progress-json", action="store_true")
     al.set_defaults(func=_cmd_all)
     return p
