@@ -25,6 +25,11 @@
 | `src/folkmusicsplit/catalog.yaml` | パート・太鼓の打ち方と譜表の位置・分離の手順・モデルの記録（名前・パス・sha256・配布元・ライセンス） |
 | `src/folkmusicsplit/config.yaml` | 実行設定（デバイス、モデルの置き場所、無い楽器を省く判定の閾値） |
 | `src/folkmusicsplit/models.py` | 重みの取得（コピー／ダウンロード）と照合 |
+| `src/folkmusicsplit/pipeline.py` | 4パートの分離（カスケード・鳴っていないパートの判定・書き出し・manifest・再開） |
+| `src/folkmusicsplit/separators.py` | pymss でモデルを動かす部分。試験では偽の分離器に差し替える |
+| `src/folkmusicsplit/percussion_split.py` | 打物 → 太鼓 / 手平鉦の spectral 方式 |
+| `src/folkmusicsplit/check.py` | 分離の出力の検証 |
+| `src/folkmusicsplit/audio.py` | 音声の入出力（stem-splitter から写した） |
 | `src/folkmusicsplit/cli.py` | CLI（`folkmusicsplit`） |
 | `scripts/fetch-models.sh` | 重みの取得 |
 | `tests/` | CPU だけで動く試験 |
@@ -34,4 +39,7 @@
 ```bash
 uv run pytest
 uv run folkmusicsplit models verify
+uv run folkmusicsplit separate data/<30秒のクリップ> --out out/<名前> && uv run folkmusicsplit check out/<名前>
 ```
+
+分離の変更後は、まず30秒のクリップで separate → check を通し、問題なければ全編で確かめる。

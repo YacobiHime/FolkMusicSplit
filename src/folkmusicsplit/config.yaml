@@ -13,6 +13,14 @@ detection:
   enabled: true
   within_db: 15
   min_ratio: 0.05
+  # パートごとの上書き。highpass_hz を付けると、その周波数より上だけで比べる。
+  parts:
+    kane:
+      # 手平鉦は小さくて高い音なので、全体の音量では太鼓・唄に埋もれる。3kHz 以上で比べる。
+      # 実測: 二子鬼剣舞（鉦あり）64.8%、萩荘鶏舞（鉦なし）1.7〜5.8%
+      highpass_hz: 3000
+      within_db: 3
+      min_ratio: 0.2
 
 # 出力（M1 以降）
 output:

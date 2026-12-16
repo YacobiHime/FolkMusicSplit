@@ -19,6 +19,8 @@ separation = [
     "pymss==2.1.7",
     "soundfile==0.14.0",
     "soxr==1.1.0",
+    "librosa==1.0.0",       # 打物 → 太鼓 / 手平鉦（spectral）
+    "scipy==1.18.1",        # 鳴っているかの判定（高域だけで比べるパート）
 ]
 # 打点・拍・音高などの解析
 analysis = [
@@ -39,7 +41,7 @@ notation = [
 folkmusicsplit = "folkmusicsplit.cli:main"
 
 [dependency-groups]
-dev = ["pytest==9.0.2"]
+dev = ["pytest==9.0.2", "soundfile==0.14.0", "librosa==1.0.0"]   # 試験は合成信号で分離の流れも確かめる
 
 [build-system]
 requires = ["hatchling"]

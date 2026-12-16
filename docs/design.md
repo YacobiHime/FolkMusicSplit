@@ -72,7 +72,9 @@
 | 声 | BS-Roformer-Resurrection | `vocals` → 唄 |
 | 笛 | Mega53 woodwind 単ステム版 | `woodwind` → 笛（笛以外の木管も入りうる） |
 | 打物 | BS-Roformer-SW | `drums` → 打物（萩荘では太鼓の音がほぼ全部ここに入った） |
-| 打物 → 太鼓/鉦 | 方式を選べるようにする: `spectral`（金属らしい高域・長い減衰を鉦へ）/ `drumsep` | どちらも片方を引き算で作り、合計を保つ |
+| 打物 → 太鼓/鉦 | **`drumsep`（既定）**: MDX23C-DrumSep のハイハット・ライド・クラッシュを鉦へ。`spectral`（高域の長く響く成分を鉦へ）も選べる | 鉦を取り出し、太鼓 = 打物 − 鉦 で合計を保つ |
+
+M1 の実測（二子鬼剣舞の30秒）: 打物の 4kHz 以上のエネルギーのほぼ全部が、drumsep では鉦側に入った。spectral では大半が太鼓側に残った（手平鉦は「チャン」と短く鳴り、長く響く成分として拾えない）。
 
 - 推論は pymss（music_split_server と同じ）。モデルの選択・順序・閾値はコードに書かず `catalog.yaml` に置く。
 - 重みは `models/`（Git 対象外）。`scripts/fetch-models.sh` が music_split_server の `models/` からの読み取り専用コピー、または配布元から取得し、sha256 を照合する。
@@ -85,7 +87,9 @@ music_split_server の `pipeline/run.py` の考え方（ステップごとの出
 
 music_split_server の自動検出と同じ指標を使う: 「曲が鳴っている時間のうち、そのパートが原曲から X dB 以内で聞こえている割合」が Y% 未満なら鳴っていないとみなし、そのパートの音を残りへ戻す。
 
-- 初期値は music_split_server と同じ（15 dB・5%）。郷土芸能の録音で見直す。
+- 初期値は music_split_server と同じ（15 dB・5%）。
+- **手平鉦だけは 3 kHz 以上で比べる**（3 dB 以内・20%）。小さくて高い音なので、全体の音量では太鼓・唄に埋もれるため。M1 の実測: 二子鬼剣舞（鉦あり）64.8〜83.3%、萩荘鶏舞（鉦なし）1.7〜5.8%。全体の音量の基準（15 dB）では、鬼剣舞 1.7%・萩荘 8.6% と逆転した。
+- パートごとの条件は `config.yaml` の `detection.parts` に置く。
 - `--ensemble uta,taiko,kane` のように指定した場合は判定せず、指定外を残りへ戻す。
 - 判定の値と結果は `manifest.json` の `detection` に残す（利用者があとで戻せるように）。
 
