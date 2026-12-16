@@ -1,6 +1,6 @@
 [project]
 name = "folkmusicsplit"
-version = "0.0.1"
+version = "0.1.0"
 description = "郷土芸能（唄・太鼓・笛・手平鉦）の音源分離・太鼓の採譜・楽譜化の部品"
 readme = "README.md"
 license = "MIT"
