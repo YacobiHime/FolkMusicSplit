@@ -1,0 +1,37 @@
+# AGENTS.md
+
+郷土芸能（唄・太鼓・笛・手平鉦）の音源分離・太鼓の採譜・楽譜化の部品。設計と段階は [docs/design.md](docs/design.md)。
+
+## 絶対に守ること
+
+- **公開リポジトリ。** 音源・動画・分離結果・モデル重み・MIDI/楽譜の出力をコミットしない。`.gitignore` 済み（`models/`・`data/`・`out/`、音声・動画・MIDI の拡張子）。
+- **楽譜の原本と、それを書き写したデータ（音符・歌詞）、保存会から受け取った資料、個人情報をコミットしない。** 評価用の参照楽譜は手元の `data/`（Git 対象外）に置く。
+- 試験は合成の信号・合成の映像だけで作る。実際の録音での評価は手元で行い、数値だけを文書に書く。
+- `~/music_split_server`（YacobiHime/stem-splitter）は**変更しない。** 読む・コピーする（重みは sha256 を照合）だけ。コードを写したら [UPSTREAM.md](UPSTREAM.md) に対応を書く。
+- FPA（rsimd/FPA-DigitalArchive、非公開）のコードは写さない。
+- 新しいモデルは、配布元・ライセンス表記・sha256 を `src/folkmusicsplit/catalog.yaml`、[MODELS.md](MODELS.md)、[SHA256SUMS.txt](SHA256SUMS.txt) の3か所に書く（試験で照合している）。
+- GPU は RTX 4060 Ti 16GB の1枚を他のサービスと共有している。重いモデルは同時に載せない。長い処理は、まず短いクリップか1件で確かめてから全体に進む。
+
+## 環境
+
+- `uv sync`（基本）、`uv sync --extra separation --extra analysis --extra notation`（全部）。Python 3.12、torch 2.11.0+cu128。
+- 依存を足したら `pyproject.toml` でバージョンを固定し、`uv lock` する。
+- ffmpeg が必要。
+
+## 構成
+
+| パス | 役割 |
+|---|---|
+| `src/folkmusicsplit/catalog.yaml` | パート・太鼓の打ち方と譜表の位置・分離の手順・モデルの記録（名前・パス・sha256・配布元・ライセンス） |
+| `src/folkmusicsplit/config.yaml` | 実行設定（デバイス、モデルの置き場所、無い楽器を省く判定の閾値） |
+| `src/folkmusicsplit/models.py` | 重みの取得（コピー／ダウンロード）と照合 |
+| `src/folkmusicsplit/cli.py` | CLI（`folkmusicsplit`） |
+| `scripts/fetch-models.sh` | 重みの取得 |
+| `tests/` | CPU だけで動く試験 |
+
+## 確認
+
+```bash
+uv run pytest
+uv run folkmusicsplit models verify
+```

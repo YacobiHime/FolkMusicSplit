@@ -1,0 +1,77 @@
+# 楽器・モデル・分離の手順のカタログ。モデル名・順序・閾値はコードに書かず、ここに置く。
+version: 1
+
+# 郷土芸能の基本の4パート。鳴っていないパートは出力しない（config.yaml の detection）。
+parts:
+  uta:
+    label: 唄
+    reading: うた
+    note: 掛け声も含む
+    color: "#c0392b"
+    order: 10
+  taiko:
+    label: 太鼓
+    reading: たいこ
+    color: "#8e5a2b"
+    order: 20
+  fue:
+    label: 笛
+    reading: ふえ
+    color: "#2e86c1"
+    order: 30
+  kane:
+    label: 手平鉦
+    reading: てびらがね
+    color: "#b7950b"
+    order: 40
+
+# 太鼓の打ち方。楽譜（打楽器用の五線譜）に書くのは right / left だけ。
+# 上下は面を表すだけで、実際の音の高さとは関係ない（萩荘では左の面の方がやや高く鳴った）。
+taiko_strokes:
+  right: {label: 右の面, staff: {step: C, octave: 5}, midi_note: 72, notate: true}
+  left:  {label: 左の面, staff: {step: A, octave: 4}, midi_note: 69, notate: true}
+  rim:   {label: 縁打ち, midi_note: 76, notate: false, note: 休符の拍を取るためのもの。やらなくてもよい}
+
+# 分離の手順。上から順に「残り」から取り出す（カスケード）。最後の残りはパートではない。
+separation:
+  - step: voice
+    model: BS-Roformer-Resurrection.ckpt
+    take: {vocals: uta}
+  - step: wind
+    model: bs_mega_53stem_woodwind_mvsep.ckpt
+    take: {woodwind: fue}
+  - step: percussion
+    model: BS-Roformer-SW.ckpt
+    take: {drums: percussion}
+  - step: percussion_split          # 打物 → 太鼓 / 手平鉦（片方を引き算で作り、合計を保つ）
+    input: percussion
+    method: spectral                # spectral | drumsep（M1 で比較して決める）
+    produce: [taiko, kane]
+
+# モデルの記録。重みは Git に入れない。取得は scripts/fetch-models.sh。
+# path は models/ からの相対パス（pymss のカタログと同じ配置）。
+models:
+  BS-Roformer-Resurrection.ckpt:
+    role: 声（唄）
+    path: vocal/vocal_extraction/BS-Roformer-Resurrection.ckpt
+    sha256: 9dbfe5cb572e4ed32a15ec727d7bd06c8d7aba97509e6fda5bc008bb1e0b2dd5
+    config: vocal/vocal_extraction/BS-Roformer-Resurrection.yaml
+    config_sha256: c37556718bd7c1440a502cb4d3db093286daa51b7b92a0804f486337d283d3ae
+    source: https://huggingface.co/pcunwa/BS-Roformer-Resurrection
+    license: 表記なし
+  bs_mega_53stem_woodwind_mvsep.ckpt:
+    role: 笛（木管）
+    path: music_stems/mega_53_stems/bs_mega_53stem_woodwind_mvsep.ckpt
+    sha256: 9a1335d2cd21cd4fdd6964e7ab96c9e9776b2643644f763e2f59bb6c53d39060
+    config: music_stems/mega_53_stems/bs_mega_53stem_woodwind_mvsep.yaml
+    config_sha256: 4cbc36a498993cd2c6959897f690a531a311b9bd1daa5e7f8d065ad36d69b9b6
+    source: pymss カタログ（HuggingFace ミラー）。オリジナル配布元は未確認
+    license: 未確認
+  BS-Roformer-SW.ckpt:
+    role: 打物（太鼓・手平鉦）
+    path: music_stems/six_stem/BS-Roformer-SW.ckpt
+    sha256: 24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e
+    config: music_stems/six_stem/BS-Roformer-SW.yaml
+    config_sha256: f76111edc8ffa6fdf4f7f777b0826a052e551b855d976086d7f20bcecde73c89
+    source: https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed （元の配布アカウントは削除済み。作者は未確認）
+    license: unknown

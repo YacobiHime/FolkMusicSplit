@@ -1,0 +1,19 @@
+# 実行時の設定。CLI の --config で上書きできる（M1 以降）。
+device: cuda              # cuda | cpu
+sample_rate: 44100
+
+# モデルの置き場所。環境変数 FOLKMUSICSPLIT_MODEL_DIR があればそちらを使う。
+# 相対パスはカレントディレクトリから解決する。
+model_dir: models
+
+# 鳴っていないパートを省く判定（music_split_server の自動検出と同じ指標）。
+# 「曲が鳴っている時間のうち、そのパートが原曲から within_db 以内で聞こえている割合」が min_ratio 未満なら省く。
+# 初期値は music_split_server と同じ。郷土芸能の録音で見直す。
+detection:
+  enabled: true
+  within_db: 15
+  min_ratio: 0.05
+
+# 出力（M1 以降）
+output:
+  stems_codec: flac       # flac（PCM16） | wav

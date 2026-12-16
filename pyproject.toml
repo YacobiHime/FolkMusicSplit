@@ -1,0 +1,64 @@
+[project]
+name = "folkmusicsplit"
+version = "0.0.1"
+description = "郷土芸能（唄・太鼓・笛・手平鉦）の音源分離・太鼓の採譜・楽譜化の部品"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.3",
+    "pyyaml==6.0.3",
+]
+
+[project.optional-dependencies]
+# 分離（GPU 推奨）。torch は CUDA 12.8 版を pytorch の専用インデックスから取る
+separation = [
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "pymss==2.1.7",
+    "soundfile==0.14.0",
+    "soxr==1.1.0",
+]
+# 打点・拍・音高などの解析
+analysis = [
+    "librosa==1.0.0",
+    "scipy==1.18.1",
+    "soundfile==0.14.0",
+    "scikit-learn==1.10.0",
+]
+# MIDI・MusicXML・PDF
+notation = [
+    "mido==1.3.3",
+    "verovio==6.4.1",
+    "cairosvg==2.9.1",
+    "pymupdf==2.2",
+]
+
+[project.scripts]
+folkmusicsplit = "folkmusicsplit.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.0.2"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/folkmusicsplit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/", "tests/", "scripts/", "docs/", "README.md", "LICENSE", "MODELS.md", "SHA256SUMS.txt", "pyproject.toml"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

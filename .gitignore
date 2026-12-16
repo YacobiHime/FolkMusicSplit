@@ -1,0 +1,36 @@
+# 公開リポジトリ。音源・動画・分離結果・モデル重み・楽譜原本とその書き写しは入れない（AGENTS.md）
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# モデル重み（取得は scripts/fetch-models.sh）
+/models/
+
+# 手元のデータ・出力
+/data/
+/out/
+/output/
+/work/
+
+# 音声・動画（試験は合成信号をその場で作る）
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.mid
+*.midi
+
+# 鍵・トークン
+.env
+*.token
