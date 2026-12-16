@@ -41,7 +41,7 @@ notation = [
 folkmusicsplit = "folkmusicsplit.cli:main"
 
 [dependency-groups]
-dev = ["pytest==9.0.2", "soundfile==0.14.0", "librosa==1.0.0"]   # 試験は合成信号で分離の流れも確かめる
+dev = ["pytest==9.0.2", "soundfile==0.14.0", "librosa==1.0.0", "scikit-learn==1.10.0"]   # 試験は合成信号で分離の流れも確かめる
 
 [build-system]
 requires = ["hatchling"]

@@ -118,6 +118,7 @@ def test_absent_kane_is_dropped(tmp_path, loader):
     man = pipeline.run(src, tmp_path / "out", loader=loader)
     assert man["detection"]["absent"] == ["kane"]
     assert man["detection"]["rules"]["kane"]["highpass_hz"] == 3000
+    assert man["detection"]["merged_into"] == {"kane": "taiko"}      # 鉦として取り出した音は太鼓へ
     assert check(tmp_path / "out")[0] == []
 
 

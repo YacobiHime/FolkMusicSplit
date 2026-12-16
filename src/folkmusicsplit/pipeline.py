@@ -6,7 +6,7 @@
   wind      残り → 笛（woodwind）
   percussion 残り → 打物（drums）
   percussion_split 打物 → 太鼓 / 手平鉦（片方を引き算で作る）
-  detect    鳴っていないパートを残りへ戻す（--ensemble を指定したときは判定しない）
+  detect    鳴っていないパートを残りへ戻す（太鼓・鉦の片方なら、もう片方へ）。--ensemble 指定時は判定しない
   export    stems/<part>.flac（鳴っていたパートだけ、PCM16）と manifest.json
 
 どのパートも「残り」から引き算で取り出すので、鳴っていたパート + work/rest.wav = 原曲 が常に成り立つ。
@@ -221,9 +221,18 @@ def run(input_path: str | Path, out_dir: str | Path, *, config: dict | None = No
     detect_on = ensemble is None and det_cfg.get("enabled", True)
     absent = [p for p in parts if detect_on and share[p] < rules[p]["min_ratio"] * 100]
     kept = [p for p in parts if p not in absent]
+    # 打物から分けた太鼓・鉦の片方が鳴っていなければ、その音はもう片方のもの（例: 鉦の無い演目で
+    # DrumSep が鉦として取り出した縁打ちの音は太鼓へ戻す）。両方とも無ければ残りへ戻す。
+    merged = {}
+    siblings = next((s["produce"] for s in catalog()["separation"] if s["step"] == "percussion_split"), [])
     rest, _ = audio.read(work.wav(rest_name))
     for p in absent:
-        rest = rest + parts[p]
+        sib = next((q for q in siblings if q != p and q in kept), None) if p in siblings else None
+        if sib:
+            parts[sib] = parts[sib] + parts[p]
+            merged[p] = sib
+        else:
+            rest = rest + parts[p]
     audio.write(work.wav("rest"), rest, sr)
     emit({"step": "detect", "status": "done", "kept": kept, "absent": absent})
 
@@ -256,7 +265,7 @@ def run(input_path: str | Path, out_dir: str | Path, *, config: dict | None = No
         "input": {"name": src.name, "duration_s": round(frames / sr, 3), "sample_rate": sr, "frames": frames},
         "ensemble": {"requested": ensemble, "detection": detect_on},
         "parts": part_info,
-        "detection": {"rules": rules, "share_pct": share, "absent": absent},
+        "detection": {"rules": rules, "share_pct": share, "absent": absent, "merged_into": merged},
         "global_gain_db": round(20 * np.log10(gain), 4),
         "residual": "work/rest.wav（どのパートにも入らなかった音と、省いたパート。全パート + これ = 原曲）",
         "models": [{"name": m, "role": cat["models"][m]["role"], "sha256": cat["models"][m]["sha256"],

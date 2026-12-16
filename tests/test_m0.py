@@ -89,6 +89,6 @@ def test_cli_verify_fails_without_weights(tmp_path):
     assert cli.main(["models", "verify", "--model-dir", str(tmp_path)]) == cli.EXIT_FAIL
 
 
-@pytest.mark.parametrize("cmd", ["taiko", "score", "all"])
+@pytest.mark.parametrize("cmd", ["score", "all"])
 def test_cli_not_yet_commands(cmd):
     assert cli.main([cmd, "x"]) == cli.EXIT_FAIL

@@ -7,7 +7,7 @@ Web サイト（郷土芸能のデジタルアーカイブなど）へ組み込�
 - 太鼓の楽譜は、打楽器用の五線譜に**第3間＝右の面、第2間＝左の面**で書きます（縁打ちは書きません）。
 - 設計と計画: [docs/design.md](docs/design.md)
 
-> **状態: M1（4パートの分離）まで。** 太鼓の解析・楽譜化は M2〜M4 で実装します（[docs/design.md §9](docs/design.md)）。
+> **状態: M2（太鼓の解析）まで。** 楽譜化・参照楽譜との比較は M3・M4 で実装します（[docs/design.md §9](docs/design.md)）。
 
 ## 準備
 
@@ -60,10 +60,24 @@ DIR/
 | 二子鬼剣舞（18分） | 唄・太鼓・笛・手平鉦 | なし |
 | 萩荘鶏舞（6分） | 唄・太鼓 | 笛・手平鉦 |
 
+### 太鼓の解析（M2）
+
+```bash
+uv run folkmusicsplit taiko DIR                                   # 音だけ（左右の精度は低い）
+uv run folkmusicsplit taiko DIR --video INPUT.mp4 --face 1334,640,290 --visible-face right --stick-side left
+```
+
+- `DIR` は separate の出力フォルダ。`stems/taiko.flac` を読む。
+- 打点を16分音符のグリッドに当てはめ、**縁打ち**（録音ごとに音量を2群に分けて判定）と、**右の面・左の面**に分ける。
+- 動画があるときは、カメラに見えている面の円（`--face x,y,r`、元の動画の画素）と、その面が右か左か（`--visible-face`）、バチが入ってくる側（`--stick-side`）を指定する。打点の瞬間に見えている面にバチが当たっていれば見えている面、なければ裏側の面とする。どちらとも言えない打点は、確実に判定できた打点で学習した音の分類器で決める。音と映像のずれは自動で合わせる。
+- 動画があるときは、音の検出で落ちた裏側の面の弱い打点を補う（`"recovered": true`。楽譜では括弧付きにする予定）。
+- 出力: `events.json`（拍の時刻、打点ごとの時刻・16分のグリッド番号・種類・強さ・信頼度・根拠）と、面ごとの音 `stems/taiko_{right,left,rim}.flac`（打点の時刻で切り分けたもの。足すと太鼓の音に戻る）。
+
+萩荘鶏舞（6分、動画あり、21秒）: 右の面 579・左の面 187・縁打ち 284・補正 40。参照楽譜と比べて、位置も左右も楽譜どおりの音 91.1%、左右の一致 96.5%（比べ方は M4 で入れる）。
+
 ### 予定
 
 ```bash
-folkmusicsplit taiko DIR [--video INPUT.mp4 --face x,y,r --visible-face right]   # M2
 folkmusicsplit score DIR [--reference ref.musicxml]   # M3・M4
 ```
 

@@ -25,3 +25,22 @@ detection:
 # 出力（M1 以降）
 output:
   stems_codec: flac       # flac（PCM16） | wav
+
+# 太鼓の解析（M2）。値は萩荘鶏舞の実験で決めたもの。
+taiko:
+  sample_rate: 22050
+  onset: {hop: 128, delta: 0.07, wait: 8, min_level_db: -38}
+  beat: {hop: 256, start_bpm: 105, tightness: 400}
+  # 縁打ち: 打点の音量を2群に分け、差が min_gap_db 以上なら小さい方を縁打ちとする（萩荘: 約16 dB の差）
+  rim: {min_gap_db: 6}
+  # 映像: 見えている面の下半分（バチが入ってくる側）で、背景からの変化量を打点のフレームで測る
+  video:
+    width: 480              # 解析用に縮める幅
+    diff_threshold: 45      # 画素の変化（RGB の差の合計）
+    contact: 0.03           # これより大きい → 見えている面を叩いた
+    no_contact: 0.005       # これより小さい → 裏側の面を叩いた。間は音の分類器で決める
+    max_lag_frames: 6       # 音と映像のずれを探す範囲
+  # 取りこぼしの補正（映像があるときだけ）: 空いた16分の位置で、音の立ち上がりが強く、見えている面に接触がない → 裏側の面
+  recover: {onset_threshold: 0.9, no_contact: 0.01}
+  # 映像が無いとき、共鳴の周波数が高い方の群をどちらの面とするか（萩荘では左の面がやや高かった）
+  no_video_higher_face: left

@@ -286,6 +286,7 @@ separation = [
 dev = [
     { name = "librosa" },
     { name = "pytest" },
+    { name = "scikit-learn" },
     { name = "soundfile" },
 ]
 
@@ -315,6 +316,7 @@ provides-extras = ["separation", "analysis", "notation"]
 dev = [
     { name = "librosa", specifier = "==1.0.0" },
     { name = "pytest", specifier = "==9.0.2" },
+    { name = "scikit-learn", specifier = "==1.10.0" },
     { name = "soundfile", specifier = "==0.14.0" },
 ]
 

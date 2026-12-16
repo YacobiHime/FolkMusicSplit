@@ -30,6 +30,7 @@
 | `src/folkmusicsplit/percussion_split.py` | 打物 → 太鼓 / 手平鉦の spectral 方式 |
 | `src/folkmusicsplit/check.py` | 分離の出力の検証 |
 | `src/folkmusicsplit/audio.py` | 音声の入出力（stem-splitter から写した） |
+| `src/folkmusicsplit/taiko/` | 太鼓の解析: `onsets`（打点・共鳴）、`grid`（拍・16分）、`strokes`（縁打ち・左右）、`video`（見えている面への接触）、`__init__`（run・補正・events.json・面ごとの音） |
 | `src/folkmusicsplit/cli.py` | CLI（`folkmusicsplit`） |
 | `scripts/fetch-models.sh` | 重みの取得 |
 | `tests/` | CPU だけで動く試験 |
