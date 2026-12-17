@@ -20,13 +20,24 @@ def onset_envelope(y: np.ndarray, sr: int, hop: int, fmax: float | None = None) 
     return librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop, lag=1, max_size=1, **kw)
 
 
+def normalize_envelope(env: np.ndarray, cap_p99: float | None = 3.0) -> np.ndarray:
+    """立ち上がりの強さを 0〜1 程度にそろえる。最大値で割るが、割る値は「99% 点の cap_p99 倍」までにする。
+    ひときわ大きな打点が少しあるだけで、ほかの打点が閾値（delta）に届かなくなるのを防ぐ
+    （2台の太鼓が鳴る録音で、既定のままでは打点が半分しか拾えなかった）。cap_p99=None なら最大値で割る。"""
+    e = env - env.min()
+    s = float(e.max())
+    if cap_p99:
+        s = min(s, cap_p99 * float(np.percentile(e, 99)))
+    return e / s if s > 0 else e
+
+
 def detect(y: np.ndarray, sr: int, hop: int = 128, delta: float = 0.07, wait: int = 8,
-           min_level_db: float = -38.0) -> Hits:
+           min_level_db: float = -38.0, cap_p99: float | None = 3.0) -> Hits:
     import librosa
 
-    env = onset_envelope(y, sr, hop)
+    env = normalize_envelope(onset_envelope(y, sr, hop), cap_p99)
     fr = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, backtrack=False,
-                                    units="frames", delta=delta, wait=wait)
+                                    units="frames", delta=delta, wait=wait, normalize=False)
     t = librosa.frames_to_time(fr, sr=sr, hop_length=hop)
     n50 = int(0.05 * sr)
     lv = np.array([20 * np.log10(np.sqrt(np.mean(y[int(x * sr):int(x * sr) + n50] ** 2)) + 1e-9) for x in t])

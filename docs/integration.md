@@ -110,6 +110,7 @@ folkmusicsplit all input.mp4 --out out/job1 \
    - Web 画面に画像を縮小表示し、利用者に太鼓の面（円）をクリック/ドラッグで指定してもらう。
    - 画面上の座標を、返された元の `width` / `height` に換算して `x,y,r` を組み立て、見えている面が右か左か（`visible_face`）・バチの入る側（`stick_side`）と合わせて保存する。
    - **映像がない・面を指定しない場合**: `video=None, face=None` で `api.analyze_taiko` を呼べます（音だけで解析し、左右の精度が下がる旨を画面に表示してください）。
+   - **映像を使えるのは、太鼓の面が見える向き（横・斜め）から撮った動画だけです。** 胴の側（正面）から撮った動画では、バチが面に当たる瞬間が胴に隠れて映らないため、映像なしとして解析してください。面の円を指定してもらう前に、撮り方を利用者に確かめる画面にするのがよいです。
 3. **太鼓解析 & 楽譜化**: `api.analyze_taiko` →（参照 MusicXML があれば渡して）`api.make_score` を実行する。`api.validate(out_dir)` で出力 JSON を検証する。
 4. **保存・配信**:
    - 利用者に見せる／保存する成果物: `manifest.json`、`stems/*.flac`、`events.json`、`score/*.pdf`・`*.mid`・`*.musicxml`・`compare.json`（詳細は [docs/contracts.md](contracts.md)）。

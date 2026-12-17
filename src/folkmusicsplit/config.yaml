@@ -29,7 +29,8 @@ output:
 # 太鼓の解析（M2）。値は萩荘鶏舞の実験で決めたもの。
 taiko:
   sample_rate: 22050
-  onset: {hop: 128, delta: 0.07, wait: 8, min_level_db: -38}
+  # cap_p99: 立ち上がりの強さを割る値の上限（99% 点の何倍か）。突出した打点が少しあっても他を拾えるように。null で最大値
+  onset: {hop: 128, delta: 0.07, wait: 8, min_level_db: -38, cap_p99: 3.0}
   beat: {hop: 256, start_bpm: 105, tightness: 400}
   # 縁打ち: 打点の音量を2群に分け、差が min_gap_db 以上なら小さい方を縁打ちとする（萩荘: 約16 dB の差）
   rim: {min_gap_db: 6}

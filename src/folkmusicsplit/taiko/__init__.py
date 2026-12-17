@@ -48,7 +48,7 @@ def run(out_dir: str | Path, *, video: str | None = None, face: str | None = Non
 
     emit({"step": "taiko.onsets", "status": "start"})
     oc = cfg["onset"]
-    hits = onsets.detect(y, sr, oc["hop"], oc["delta"], oc["wait"], oc["min_level_db"])
+    hits = onsets.detect(y, sr, oc["hop"], oc["delta"], oc["wait"], oc["min_level_db"], oc.get("cap_p99", 3.0))
     if len(hits.time) == 0:
         raise TaikoInputError("太鼓の打点が見つかりません")
     bc = cfg["beat"]
